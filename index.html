@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ants vs Cars</title>
+<meta name="description" content="Steer the traffic to the finish before a colony of ants sniffs out the best route.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ffc233'/><path d='M8 16h12M15 9l7 7-7 7' fill='none' stroke='%2314191c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+<link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+<header id="bar">
+  <button id="menuButton" class="ghost">Menu</button>
+  <div id="clock" role="timer" aria-label="Time left">2:00</div>
+  <div class="tools">
+    <button id="blockButton" class="second" aria-pressed="false" hidden>Block a road (3)</button>
+    <button id="speedButton" class="ghost" hidden>Speed 1×</button>
+    <button id="pauseButton" class="ghost">Pause</button>
+    <button id="soundButton" class="ghost" aria-pressed="true">Sound on</button>
+  </div>
+</header>
+
+<main id="boards">
+  <section class="side ants" aria-label="Ants">
+    <div class="score"><span class="team">Ants</span><b id="score0">0</b><span class="brain" id="brain0"></span><span class="home" title="Ants that carried a watermelon back to where they started"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a10 10 0 0 0 20 0z" fill="#2f7d3b"/><path d="M4 8a8 8 0 0 0 16 0z" fill="#e9f2c9"/><path d="M5.5 8a6.5 6.5 0 0 0 13 0z" fill="#f0483e"/></svg><span><i>Watermelons </i>home</span> <strong id="home0">0</strong></span></div>
+    <div class="quality"><span id="quality0">No trips yet</span><i><u id="meter0"></u></i></div>
+    <canvas id="board0"></canvas>
+  </section>
+  <section class="side cars" aria-label="Cars">
+    <div class="score"><span class="team">Cars</span><b id="score1">0</b><span class="brain" id="brain1"></span><span class="home" title="People and cars that brought groceries back to their apartment"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4.500" fill="#4fae4a"/><circle cx="15" cy="8" r="3.800" fill="#f0483e"/><path d="M4 9h16l-1.500 13h-13z" fill="#d9a866"/></svg><span><i>Groceries </i>home</span> <strong id="home1">0</strong></span></div>
+    <div class="quality"><span id="quality1">No trips yet</span><i><u id="meter1"></u></i></div>
+    <canvas id="board1"></canvas>
+  </section>
+</main>
+<footer id="foot">
+  <p id="hint" aria-live="polite"></p>
+  <button id="startButton" class="main" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17l15-8.500z" fill="currentColor"/></svg>Start</button>
+</footer>
+<div id="banner" aria-live="assertive"></div>
+
+<div id="menu" class="screen">
+  <div class="panel">
+    <h1><span class="a">Ants</span> <small>vs</small> <span class="c">Cars</span></h1>
+    <p class="lead">Two copies of one maze. The ants can't see the map, but they leave smells for each other. You can see everything. Get more cars to the middle than they get ants.</p>
+    <div id="levels" role="radiogroup" aria-label="Level">
+      <button role="radio" data-level="easy"><b>Easy</b><span>Small maze with 2 ways in.</span></button>
+      <button role="radio" data-level="medium"><b>Medium</b><span>Bigger maze with 3 ways in.</span></button>
+      <button role="radio" data-level="hard"><b>Hard</b><span>4 ways in, and a road closes halfway.</span></button>
+    </div>
+    <p id="saved" class="note" role="status" hidden>Saved. Choose which brain each side uses, then press Play.</p>
+    <div class="row pick">
+      <label>Ants use <select id="pick0"></select></label>
+      <label>Cars use <select id="pick1"></select></label>
+      <label>Maze number <input id="seed" type="number" min="1" max="99999" inputmode="numeric"></label>
+    </div>
+    <div class="row">
+      <button id="playButton" class="main" disabled>Starting Python…</button>
+      <button id="codeButton" class="second">Change the code</button>
+    </div>
+    <p id="ownCode" class="note" hidden>You're playing with your own version of logic.py.</p>
+    <p id="loadError" class="error" hidden></p>
+  </div>
+</div>
+
+<div id="results" class="screen" hidden>
+  <div class="panel">
+    <h2 id="winner"></h2>
+    <p id="why" class="lead"></p>
+    <div id="chart"></div>
+    <div class="row">
+      <button id="againButton" class="main">Same maze again</button>
+      <button id="newButton" class="second">New maze</button>
+      <button id="resultsCode" class="second">Change the code</button>
+      <button id="resultsMenu" class="ghost">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="editor" class="screen" hidden>
+  <div class="sheet">
+    <div class="row head">
+      <h2>logic.py</h2>
+      <button id="saveButton" class="main">Save</button>
+      <button id="downloadButton" class="second">Download</button>
+      <button id="resetButton" class="second">Go back to the original</button>
+      <button id="closeEditor" class="ghost">Close</button>
+    </div>
+    <p id="codeError" class="error" hidden></p>
+    <div id="code"></div>
+    <div id="output"><b>What your code prints</b><pre id="printed">Nothing yet. Add print(walker.square) to a brain to see it here.</pre></div>
+  </div>
+</div>
+<script src="vendor/codemirror/codemirror.js"></script>
+<script src="vendor/codemirror/python.js"></script>
+<script type="module" src="web/game.js"></script>
+</body>
+</html>
